@@ -1,4 +1,4 @@
-Shop Duo contains the following third-party software.
+Shop Ledger contains the following third-party software.
 The language data (eng, tha) comes from the Tesseract project (tesseract-ocr), Apache License 2.0; the licence text is the one of tesseract.js-core below.
 
 ==================================================

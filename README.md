@@ -1,6 +1,6 @@
-# Shop Duo
+# Shop Ledger
 
-A small web app to compare the income and expenses of a shop. English and Thai, amounts in Thai baht.
+A small web app to compare the income and expenses of your shops. English and Thai, amounts in Thai baht.
 
 - Works on iPhone and Android, also without internet once it has been opened.
 - Reads receipts (Thai and English) with the camera. The recognition runs on the device; photos are not uploaded.

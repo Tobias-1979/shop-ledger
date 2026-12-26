@@ -2,7 +2,7 @@
    - The page: newest version from the net; the stored one if the net is missing or slow.
    - Everything else (icons, text recognition): stored copy first.
    The entries are not kept here but in the browser's storage. */
-const APP = "shop-ledger-app-2", PAGE = "./index.html";
+const APP = "shop-ledger-app-3", PAGE = "./index.html";
 const FILES = [PAGE, "./manifest.json", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

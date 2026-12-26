@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The app may only talk to the place it was loaded from: no data can leave the device. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' blob: data:; style-src 'unsafe-inline'; manifest-src 'self'; base-uri 'none'">
-<title>Shop Duo</title>
+<title>Shop Ledger</title>
 <meta name="description" content="Income and expenses for your shops">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Shop Duo">
+<meta name="apple-mobile-web-app-title" content="Shop Ledger">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#f2f5f4" media="(prefers-color-scheme: light)">
@@ -22,11 +22,11 @@
 :root {
   color-scheme: light dark;
   --bg: #f2f5f4; --card: #fff; --text: #14201e; --dim: #5d6b68; --line: #dfe6e4;
-  --brand: #c2410c; --on-brand: #fff; --soft: #fce4d6; --income: #2e7d32; --expense: #c62828; --warn: #fff3d6;
+  --brand: #00695c; --on-brand: #fff; --soft: #d9ebe8; --income: #2e7d32; --expense: #c62828; --warn: #fff3d6;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #0e1514; --card: #1a2322; --text: #e6eeec; --dim: #9aaba7; --line: #2b3735;
-    --brand: #fb923c; --on-brand: #2b1203; --soft: #4a2a16; --income: #81c784; --expense: #ef9a9a; --warn: #3d3318; }
+    --brand: #4db6ac; --on-brand: #04201d; --soft: #21403c; --income: #81c784; --expense: #ef9a9a; --warn: #3d3318; }
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { -webkit-text-size-adjust: 100%; }
@@ -111,7 +111,7 @@ dialog button:last-child { margin-bottom: 0; }
 <body>
 <div id="app"></div>
 <input type="file" id="file" hidden>
-<noscript>Shop Duo needs JavaScript.</noscript>
+<noscript>Shop Ledger needs JavaScript.</noscript>
 <script>
 const TEXTS = {
   "en": {
@@ -177,7 +177,7 @@ const TEXTS = {
     "ocr_notice": "Please check the recognised items, amounts and date before saving.",
     "positions_sum": "Sum of positions",
     "import_nothing_new": "All entries in this file already exist.",
-    "app_name": "Shop Duo",
+    "app_name": "Shop Ledger",
     "back": "Back",
     "more": "More",
     "all_shops": "All shops",
@@ -259,7 +259,7 @@ const TEXTS = {
     "ocr_notice": "กรุณาตรวจสอบรายการ จำนวนเงิน และวันที่ก่อนบันทึก",
     "positions_sum": "ผลรวมรายการ",
     "import_nothing_new": "รายการทั้งหมดในไฟล์นี้มีอยู่แล้ว",
-    "app_name": "ร้านของเรา",
+    "app_name": "บัญชีร้านค้า",
     "back": "กลับ",
     "more": "เพิ่มเติม",
     "all_shops": "ทุกร้าน",
