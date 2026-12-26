@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The app may only talk to the place it was loaded from: no data can leave the device. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self' data: blob:; img-src 'self' blob: data:; style-src 'unsafe-inline'; manifest-src 'self'; base-uri 'none'">
+<title>Shop Duo</title>
+<meta name="description" content="Income and expenses for your shops">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shop Duo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f2f5f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1514" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f2f5f4; --card: #fff; --text: #14201e; --dim: #5d6b68; --line: #dfe6e4;
+  --brand: #c2410c; --on-brand: #fff; --soft: #fce4d6; --income: #2e7d32; --expense: #c62828; --warn: #fff3d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e1514; --card: #1a2322; --text: #e6eeec; --dim: #9aaba7; --line: #2b3735;
+    --brand: #fb923c; --on-brand: #2b1203; --soft: #4a2a16; --income: #81c784; --expense: #ef9a9a; --warn: #3d3318; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 system-ui, -apple-system, "Noto Sans Thai", sans-serif; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; text-align: inherit; }
+button:disabled { opacity: .4; cursor: default; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+header { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); }
+header > div { display: flex; align-items: center; min-height: 56px; max-width: 640px; margin: auto; }
+h1 { flex: 1; min-width: 0; font-size: 22px; margin: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icon { width: 48px; height: 48px; display: grid; place-items: center; color: var(--brand); border-radius: 24px; flex: none; }
+.link { color: var(--brand); font-weight: 600; min-height: 48px; padding: 0 12px; }
+main { max-width: 640px; margin: auto; padding: 8px max(16px, env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+h2 { font-size: 15px; color: var(--dim); margin: 24px 4px 8px; font-weight: 600; }
+
+.card { background: var(--card); border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; }
+.note { background: var(--warn); font-size: 15px; }
+.note button { display: block; margin-top: 6px; }
+.sum { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; }
+.sum:last-child { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 11px; font-weight: 700; }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.income { color: var(--income); } .expense { color: var(--expense); }
+.dim { color: var(--dim); } .small { font-size: 14px; }
+
+.period { display: flex; gap: 4px; margin: 4px 0 12px; }
+.period .label { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border-radius: 24px; background: var(--soft); font-weight: 600; }
+.shop { display: block; width: 100%; }
+.shop b { font-size: 18px; display: flex; justify-content: space-between; align-items: center; }
+.shop .three { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 8px; font-size: 15px; }
+.shop .three small { display: block; color: var(--dim); font-size: 13px; }
+
+.seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; margin: 0 0 12px; }
+.seg button { flex: 1; min-height: 42px; border-radius: 10px; text-align: center; font-size: 16px; padding: 0 4px; }
+.seg [aria-pressed=true] { background: var(--card); font-weight: 600; }
+
+.list { padding: 0 16px; }
+.entry { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.entry:first-child { border-top: 0; }
+.entry > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.entry .num { font-weight: 600; }
+
+.fab { position: fixed; right: max(20px, env(safe-area-inset-right)); bottom: calc(20px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border-radius: 20px; background: var(--brand); color: var(--on-brand); display: grid; place-items: center; box-shadow: 0 4px 14px #0005; }
+@media (min-width: 720px) { .fab { right: calc(50% - 320px); } }
+.primary, .plain { display: flex; width: 100%; min-height: 52px; align-items: center; justify-content: center; gap: 10px; border-radius: 14px; font-weight: 600; margin: 0 0 10px; padding: 8px 16px; }
+.primary { background: var(--brand); color: var(--on-brand); }
+.plain { background: var(--soft); }
+.danger { color: var(--expense); }
+
+label.field { display: block; margin: 0 0 14px; }
+label.field > span, .legend { display: block; font-size: 14px; color: var(--dim); margin: 0 4px 4px; }
+.field input, .field select, .field textarea, .item input, dialog input { width: 100%; min-width: 0; min-height: 50px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 17px; -webkit-appearance: none; appearance: none; }
+.field textarea { display: block; resize: vertical; }
+.field input[type=date] { display: block; text-align: left; }
+.field input::-webkit-date-and-time-value { text-align: left; margin: 0; line-height: 28px; }
+.field select { padding-right: 40px; background: var(--card) no-repeat right 14px center / 18px
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808f8b' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
+.error { color: var(--expense); font-size: 14px; margin: -8px 4px 12px; }
+.error:empty { display: none; }
+.chips { display: flex; gap: 8px; overflow-x: auto; margin: -4px 0 14px; padding: 2px; scrollbar-width: none; }
+.chips:empty { display: none; }
+.chips button { background: var(--soft); border-radius: 18px; padding: 7px 14px; white-space: nowrap; font-size: 15px; }
+
+.item { display: flex; gap: 6px; margin-bottom: 8px; align-items: center; }
+.item input:first-child { flex: 1; } .item input:nth-child(2) { width: 108px; text-align: right; flex: none; padding: 10px; }
+.item .icon { width: 36px; color: var(--dim); }
+.item .bad, .field .bad { border-color: var(--expense); }
+.receipt { display: block; width: 100%; text-align: center; margin-bottom: 12px; }
+.receipt img { max-width: 100%; max-height: 180px; border-radius: 10px; }
+.receipt.large { overflow: auto; } .receipt.large img { max-width: none; max-height: none; width: 160%; }
+progress { width: 100%; height: 10px; accent-color: var(--brand); }
+
+dialog { border: 0; border-radius: 20px; background: var(--card); color: var(--text); width: min(400px, calc(100vw - 32px)); padding: 20px; }
+dialog::backdrop { background: #0008; }
+dialog p { margin: 0 0 16px; font-weight: 600; overflow-wrap: anywhere; }
+dialog input { margin-bottom: 16px; background: var(--bg); }
+dialog button:last-child { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<input type="file" id="file" hidden>
+<noscript>Shop Duo needs JavaScript.</noscript>
+<script>
+const TEXTS = {
+  "en": {
+    "overview_title": "Overview",
+    "total_overview": "Total (all shops)",
+    "income": "Income",
+    "expenses": "Expenses",
+    "balance": "Balance",
+    "shops": "Shops",
+    "add_shop": "Add shop",
+    "settings": "Settings",
+    "add_entry": "Add entry",
+    "filter_all": "All",
+    "no_entries": "No entries yet. Tap + to add one.",
+    "rename_shop": "Rename shop",
+    "delete_shop": "Delete shop",
+    "delete_shop_confirm": "Delete this shop and all its entries?",
+    "new_entry": "New entry",
+    "edit_entry": "Edit entry",
+    "type": "Type",
+    "amount": "Amount",
+    "date": "Date",
+    "category": "Category",
+    "note_optional": "Note (optional)",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "delete_entry_confirm": "Delete this entry?",
+    "amount_error": "Please enter a valid amount.",
+    "category_error": "Please enter a category.",
+    "shop_name": "Shop name",
+    "language": "Language",
+    "language_system": "System default",
+    "language_english": "English",
+    "language_thai": "ไทย (Thai)",
+    "period_all_time": "All time",
+    "previous_month": "Previous month",
+    "next_month": "Next month",
+    "export_csv": "Export as CSV",
+    "export_all_csv": "Export all (CSV)",
+    "export_failed": "Export failed.",
+    "data_section": "Data",
+    "import_csv": "Import from CSV",
+    "import_hint": "Restore entries from a CSV file exported by this app or by the Android or iPhone app. Entries that already exist are skipped.",
+    "import_done": "Imported %s entries.",
+    "import_empty": "No entries found in that file.",
+    "import_failed": "Import failed. Please pick a valid CSV file.",
+    "scan_receipt": "Scan receipt",
+    "scan_setup_hint": "Pick the shop and whether this is income or an expense, then take a photo of the receipt.",
+    "shop": "Shop",
+    "take_photo": "Take photo",
+    "from_gallery": "From gallery",
+    "scanning": "Reading receipt…",
+    "ocr_failed": "Could not read the receipt. Please try again.",
+    "review_title": "Review receipt",
+    "mode_total": "Total only",
+    "mode_positions": "Individual positions",
+    "detected_total": "Detected total",
+    "add_position": "Add position",
+    "position_description": "Description",
+    "no_amounts_found": "No amounts detected. Add positions manually.",
+    "ok": "OK",
+    "ocr_notice": "Please check the recognised items, amounts and date before saving.",
+    "positions_sum": "Sum of positions",
+    "import_nothing_new": "All entries in this file already exist.",
+    "app_name": "Shop Duo",
+    "back": "Back",
+    "more": "More",
+    "all_shops": "All shops",
+    "install_ios": "Install the app first: in Safari tap ••• and “Share” (or the Share button), then “Add to Home Screen”, and open it from there. Entries made here in the browser are not carried over.",
+    "install": "Install app",
+    "install_hint": "Install the app so it also opens without internet.",
+    "backup_due": "Your entries exist only on this device. Please export a backup.",
+    "last_backup": "Last backup: %s",
+    "never": "never",
+    "date_missing": "Date not recognised. Please check it.",
+    "save_failed": "Could not save. The storage of this device may be full.",
+    "data_broken": "The stored data could not be read. It has been kept, please do not delete the app.",
+    "private_hint": "All entries and photos stay on this device.",
+    "remove": "Remove",
+    "photo": "Receipt photo",
+    "update_ready": "A new version is ready.",
+    "reload": "Reload"
+  },
+  "th": {
+    "overview_title": "ภาพรวม",
+    "total_overview": "รวมทั้งหมด (ทุกร้าน)",
+    "income": "รายรับ",
+    "expenses": "รายจ่าย",
+    "balance": "คงเหลือ",
+    "shops": "ร้านค้า",
+    "add_shop": "เพิ่มร้านค้า",
+    "settings": "ตั้งค่า",
+    "add_entry": "เพิ่มรายการ",
+    "filter_all": "ทั้งหมด",
+    "no_entries": "ยังไม่มีรายการ แตะ + เพื่อเพิ่ม",
+    "rename_shop": "เปลี่ยนชื่อร้าน",
+    "delete_shop": "ลบร้านค้า",
+    "delete_shop_confirm": "ลบร้านค้านี้และรายการทั้งหมดหรือไม่?",
+    "new_entry": "รายการใหม่",
+    "edit_entry": "แก้ไขรายการ",
+    "type": "ประเภท",
+    "amount": "จำนวนเงิน",
+    "date": "วันที่",
+    "category": "หมวดหมู่",
+    "note_optional": "หมายเหตุ (ไม่บังคับ)",
+    "save": "บันทึก",
+    "cancel": "ยกเลิก",
+    "delete": "ลบ",
+    "delete_entry_confirm": "ลบรายการนี้หรือไม่?",
+    "amount_error": "กรุณากรอกจำนวนเงินที่ถูกต้อง",
+    "category_error": "กรุณากรอกหมวดหมู่",
+    "shop_name": "ชื่อร้านค้า",
+    "language": "ภาษา",
+    "language_system": "ค่าเริ่มต้นของระบบ",
+    "language_english": "English",
+    "language_thai": "ไทย",
+    "period_all_time": "ทั้งหมด",
+    "previous_month": "เดือนก่อนหน้า",
+    "next_month": "เดือนถัดไป",
+    "export_csv": "ส่งออกเป็น CSV",
+    "export_all_csv": "ส่งออกทั้งหมด (CSV)",
+    "export_failed": "ส่งออกไม่สำเร็จ",
+    "data_section": "ข้อมูล",
+    "import_csv": "นำเข้าจาก CSV",
+    "import_hint": "กู้คืนรายการจากไฟล์ CSV ที่ส่งออกจากแอปนี้ หรือจากแอป Android หรือ iPhone รายการที่มีอยู่แล้วจะถูกข้าม",
+    "import_done": "นำเข้า %s รายการแล้ว",
+    "import_empty": "ไม่พบรายการในไฟล์นั้น",
+    "import_failed": "นำเข้าไม่สำเร็จ กรุณาเลือกไฟล์ CSV ที่ถูกต้อง",
+    "scan_receipt": "สแกนใบเสร็จ",
+    "scan_setup_hint": "เลือกร้านค้าและระบุว่าเป็นรายรับหรือรายจ่าย จากนั้นถ่ายรูปใบเสร็จ",
+    "shop": "ร้านค้า",
+    "take_photo": "ถ่ายรูป",
+    "from_gallery": "จากคลังรูปภาพ",
+    "scanning": "กำลังอ่านใบเสร็จ…",
+    "ocr_failed": "อ่านใบเสร็จไม่สำเร็จ กรุณาลองอีกครั้ง",
+    "review_title": "ตรวจสอบใบเสร็จ",
+    "mode_total": "ยอดรวมเท่านั้น",
+    "mode_positions": "แยกรายการ",
+    "detected_total": "ยอดรวมที่ตรวจพบ",
+    "add_position": "เพิ่มรายการ",
+    "position_description": "รายละเอียด",
+    "no_amounts_found": "ไม่พบจำนวนเงิน เพิ่มรายการด้วยตนเอง",
+    "ok": "ตกลง",
+    "ocr_notice": "กรุณาตรวจสอบรายการ จำนวนเงิน และวันที่ก่อนบันทึก",
+    "positions_sum": "ผลรวมรายการ",
+    "import_nothing_new": "รายการทั้งหมดในไฟล์นี้มีอยู่แล้ว",
+    "app_name": "ร้านของเรา",
+    "back": "กลับ",
+    "more": "เพิ่มเติม",
+    "all_shops": "ทุกร้าน",
+    "install_ios": "ติดตั้งแอปก่อน: ใน Safari แตะ ••• แล้วแตะ “แชร์” (หรือปุ่มแชร์) จากนั้นเลือก “เพิ่มไปยังหน้าจอโฮม” แล้วเปิดแอปจากหน้าจอโฮม รายการที่บันทึกในเบราว์เซอร์นี้จะไม่ถูกย้ายไป",
+    "install": "ติดตั้งแอป",
+    "install_hint": "ติดตั้งแอปเพื่อให้เปิดได้โดยไม่ต้องใช้อินเทอร์เน็ต",
+    "backup_due": "รายการของคุณอยู่ในเครื่องนี้เท่านั้น กรุณาส่งออกไฟล์สำรอง",
+    "last_backup": "สำรองล่าสุด: %s",
+    "never": "ยังไม่เคย",
+    "date_missing": "อ่านวันที่ไม่ได้ กรุณาตรวจสอบ",
+    "save_failed": "บันทึกไม่สำเร็จ พื้นที่จัดเก็บของเครื่องอาจเต็ม",
+    "data_broken": "อ่านข้อมูลที่บันทึกไว้ไม่ได้ ข้อมูลยังถูกเก็บไว้ กรุณาอย่าลบแอป",
+    "private_hint": "รายการและรูปภาพทั้งหมดอยู่ในเครื่องนี้เท่านั้น",
+    "remove": "ลบออก",
+    "photo": "รูปใบเสร็จ",
+    "update_ready": "มีเวอร์ชันใหม่แล้ว",
+    "reload": "โหลดใหม่"
+  }
+};
+/* Shop Ledger: everything that works without a screen. Tested by tests/logic.test.mjs. */
+const L = (() => {
+  "use strict";
+
+  // ---------- Money ----------
+  /** "฿1,250.00" or "-฿300.00" */
+  function money(amount) {
+    const digits = Math.abs(amount).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (amount < 0 && digits !== "0.00" ? "-" : "") + "฿" + digits;
+  }
+
+  /** Plain number for text fields and CSV: "120" or "99.50" */
+  const plain = (amount) => (Number.isInteger(amount) ? String(amount) : amount.toFixed(2));
+
+  /** Accepts "1,234.50", "1.234,50", "99,50", "250.-" and "฿300". Only positive amounts, else null. */
+  function parseMoney(text) {
+    let s = arabicDigits(String(text)).replace(/฿|บาท|THB|[.,]-/g, "").replace(/\s/g, "");
+    if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
+    // The right-most separator is the decimal one, unless exactly three digits follow it.
+    const last = Math.max(s.lastIndexOf("."), s.lastIndexOf(","));
+    if (last >= 0) {
+      const fraction = s.slice(last + 1);
+      const whole = s.slice(0, last).replace(/[.,]/g, "");
+      const thousands = fraction.length === 3 && whole !== "" && whole !== "0";
+      s = thousands ? whole + fraction : (whole || "0") + "." + fraction;
+    }
+    const value = Math.round(Number(s) * 100) / 100;
+    return Number.isFinite(value) && value > 0 && value < 1e12 ? value : null;
+  }
+
+  const arabicDigits = (s) => s.replace(/[๐-๙]/g, (c) => String(c.charCodeAt(0) - 0x0e50));
+
+  // ---------- Dates: always "YYYY-MM-DD", Gregorian ----------
+  const pad = (n, len = 2) => String(n).padStart(len, "0");
+
+  function today(now = new Date()) {
+    return `${pad(now.getFullYear(), 4)}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  }
+
+  /** null if the date does not exist (e.g. 31 February). Understands Buddhist years. */
+  function makeDay(year, month, day) {
+    if (year < 100) {
+      // "69" is the Buddhist year 2569 (= 2026), "26" is 2026.
+      year += year > (new Date().getFullYear() % 100) + 10 ? 2500 : 2000;
+    }
+    if (year > 2400) year -= 543;
+    if (year < 1990 || year > 2100) return null;
+    const d = new Date(Date.UTC(year, month - 1, day));
+    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+    return `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
+  }
+
+  function addMonths(month, n) {
+    const [y, m] = month.split("-").map(Number);
+    const index = y * 12 + m - 1 + n;
+    return `${pad(Math.floor(index / 12), 4)}-${pad((index % 12) + 1)}`;
+  }
+
+  const THAI_MONTHS = [
+    ["ม.ค.", "มกราคม"], ["ก.พ.", "กุมภาพันธ์"], ["มี.ค.", "มีนาคม"], ["เม.ย.", "เมษายน"],
+    ["พ.ค.", "พฤษภาคม"], ["มิ.ย.", "มิถุนายน"], ["ก.ค.", "กรกฎาคม"], ["ส.ค.", "สิงหาคม"],
+    ["ก.ย.", "กันยายน"], ["ต.ค.", "ตุลาคม"], ["พ.ย.", "พฤศจิกายน"], ["ธ.ค.", "ธันวาคม"],
+  ];
+  const ENGLISH_MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+  // Whole words only: "2 Margarita 90" is no date.
+  const ENGLISH_DATE = new RegExp("(?:^|\\D)(\\d{1,2})[\\s,.-]*(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|" +
+    "aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])[\\s,.'-]*(\\d{4}|\\d{2})(?![\\d.,]\\d|\\d)", "i");
+  const letters = (s) => s.replace(/[.\s]/g, "");
+  const THAI_DATE = new RegExp(
+    "(?:^|\\D)(\\d{1,2})\\s*(" +
+      THAI_MONTHS.flat().map((m) => m.replace(/\./g, "\\s?\\.?\\s?")).join("|") +
+      ")\\s*(\\d{4}|\\d{2})(?!\\d)");
+
+  function findDate(raw) {
+    const text = arabicDigits(raw);
+    let g = /(?:^|\D)(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?!\d)/.exec(text);
+    if (g) return makeDay(+g[1], +g[2], +g[3]);
+    g = /(?:^|\D)(\d{1,2})[-/.](\d{1,2})[-/.](\d{4}|\d{2})(?!\d)/.exec(text);
+    if (g) return makeDay(+g[3], +g[2], +g[1]);
+    g = THAI_DATE.exec(text);
+    if (g) return makeDay(+g[3], THAI_MONTHS.findIndex((m) => m.some((x) => letters(x) === letters(g[2]))) + 1, +g[1]);
+    g = ENGLISH_DATE.exec(text);
+    if (g) return makeDay(+g[3], ENGLISH_MONTHS.indexOf(g[2].slice(0, 3).toLowerCase()) + 1, +g[1]);
+    return null;
+  }
+
+  // ---------- Receipts ----------
+  /** The recognition puts spaces between Thai letters and doubles tone marks. */
+  function cleanText(raw) {
+    return arabicDigits(raw)
+      .replace(/([\u0e00-\u0e7f])[ \t]+(?=[\u0e00-\u0e7f])/g, "$1")
+      .replace(/ํ([่้๊๋]?)า/g, "$1ำ")          // nikhahit + aa = am
+      .replace(/([่้๊๋])\1+า/g, "$1ำ")          // น้้า is a misread น้ำ
+      .replace(/([\u0e31\u0e34-\u0e3a\u0e47-\u0e4e])\1+/g, "$1")
+      .replace(/(\d)\s+([.,])\s*(?=\d)/g, "$1$2")
+      .replace(/(\d[.,])\s+(?=\d{2,3}(?:\D|$))/g, "$1")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  /** Item name and price are often recognised separately. Joins what is at the same height. */
+  function joinRows(fragments) {
+    const rows = [];
+    const mid = (f) => (f.y0 + f.y1) / 2;
+    for (const f of [...fragments].sort((a, b) => mid(a) - mid(b))) {
+      const row = rows[rows.length - 1];
+      const last = row && row[row.length - 1];
+      if (last && Math.abs(mid(last) - mid(f)) < 0.5 * Math.min(last.y1 - last.y0, f.y1 - f.y0)) row.push(f);
+      else rows.push([f]);
+    }
+    return rows.map((r) => r.sort((a, b) => a.x0 - b.x0).map((f) => f.text.trim()).join(" "));
+  }
+
+  // Tone marks are small and often lost, so labels are compared without them.
+  const fold = (s) => s.replace(/[\u0e47-\u0e4c]/g, "");
+  const label = (pattern) => new RegExp(fold(pattern), "i");
+  // "รวม" also means "mixed" (ผัดผักรวม, รวมมิตร), so it only counts as a total at the start of
+  // the line and in typical combinations.
+  const FINAL_TOTAL = label("สุทธิ|รวม\\s*ทั้ง\\s*(สิ้น|หมด)|ยอด\\s*ชำระ|\\b(grand\\s*total|net\\s*total|total\\s*due|amount\\s*due)\\b");
+  const SUBTOTAL = label("\\bsub\\s*-?\\s*total\\b|รวม\\s*ก่อน");
+  const ANY_TOTAL = label("\\btotal\\b|^\\W*รวม\\s*($|[:.฿(]|เงิน|เป็นเงิน|ราคา|ยอด|รายการ|\\d)|^\\W*ยอด\\s*(รวม|เงิน|ขาย)|จำนวน\\s*เงิน|\\b(amt|amount)\\b");
+  const IGNORED = label(
+    "เงินสด|เงินทอน|ทอน|รับเงิน|ภาษี|ส่วนลด|โทร|โต๊ะ|เลขที่|เลขประจำตัว|" +
+    "\\b(cash|change|vat|tax|discount|tel|phone|table|receipt|invoice|visa|mastercard|bill\\s*no|pos|tid|mid|trace|batch|appr|version|" +
+    "transaction|total\\s*(.?tems?|qty|quantity|pcs))\\b");
+  // How it was paid. Only below the total, because "SD card" can also be an item.
+  const PAYMENT = label("promptpay|พร้อมเพย์|qr\\s*code|\\b(card|credit|debit|paid|payment|member|points?)\\b|บัตร|โอน|คะแนน|สมาชิก");
+  // "AU 1x590.00": the name of the item is in the line above.
+  const QUANTITY_ONLY = /^\W*[a-z]{0,3}\s*\d{1,4}\s*[x×%*@]\s*\d/i;
+  const BARCODE = /^\W*\d{8,14}\s+/;
+  const AMOUNT_AT_END =
+    /(^|[^\d.,/:-])(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d{1,6}(?:[.,]\d{1,2})?)\s*(?:[.,]?-|฿|บาท|บ\.|THB|[A-Z])?\s*$/i;
+
+  // "20 S.A. 2569": the month was not readable, but this is no amount.
+  const UNREADABLE_DATE = /(^|\D)\d{1,2}\s+[^\d\s]{1,3}[.,]\s?[^\d\s]{1,3}[.,]?\s+(25[5-9]\d|20[2-4]\d)\s*$/;
+
+  // Print on the edge of the paper leaves stray characters behind the price: "353.00 ร", "590.00V 3".
+  const DECIMALS_NEAR_END =
+    /(^|[^\d.,/:-])(\d{1,3}(?:[.,]\d{3})+[.,]\d{2}|\d{1,6}[.,]\d{2})(?![\d.,]*\d)\s*[^\d\s]{0,3}(?:\s+\S{1,2})?\s*$/;
+
+  /** Lines of text to items, total and date. Heuristic: the user always checks the result. */
+  function parseReceipt(lines) {
+    let day = null, items = [], above = [];
+    const totals = [], finalTotals = [];
+    const nearly = (a, b) => Math.abs(a - b) < 0.01;
+
+    for (const raw of lines) {
+      const line = cleanText(raw), names = above;
+      above = [];
+      const found = findDate(line);
+      if (found) { day = day || found; continue; }
+      if (UNREADABLE_DATE.test(line) || IGNORED.test(fold(line))) continue;
+      const m = DECIMALS_NEAR_END.exec(line) || AMOUNT_AT_END.exec(line);
+      const amount = m && parseMoney(m[2]);
+      if (!amount) { above = [...names.slice(-1), line]; continue; }
+      let description = (line.slice(0, m.index) + m[1]).replace(/^[\s.,:;\-–—_=*฿@|'"~]+|[\s.,:;\-–—_=*฿@|'"~]+$/g, "");
+      const name = fold(description), decimals = /[.,]\d{2}$/.test(m[2]), belowTotal = totals.length + finalTotals.length > 0;
+      if (FINAL_TOTAL.test(name)) finalTotals.push({ amount, decimals });
+      else if (SUBTOTAL.test(name)) continue;
+      else if (ANY_TOTAL.test(name)) totals.push({ amount, decimals });
+      // A lone amount below the total is cash or change whose label was not readable.
+      else if (belowTotal && (!description || PAYMENT.test(name))) continue;
+      else {
+        if (QUANTITY_ONLY.test(description) && names.length) {
+          const start = names.findIndex((n) => BARCODE.test(n));
+          description = cleanText(names.slice(start < 0 ? -1 : start).join(" ").replace(BARCODE, ""));
+        }
+        items.push({ description, amount, decimals });
+      }
+    }
+
+    const printed = finalTotals.length ? finalTotals[finalTotals.length - 1]
+      : totals.length ? totals.reduce((a, b) => (b.amount > a.amount ? b : a)) : null;
+    let total = printed && printed.amount;
+
+    // If prices are printed as "45.00", bare numbers are table or receipt numbers.
+    const withDecimals = items.filter((i) => i.decimals);
+    const exact = printed && nearly(items.reduce((s, i) => s + i.amount, 0), total);
+    if (!exact && ((printed && printed.decimals) || (withDecimals.length && withDecimals.length * 2 >= items.length))) items = withDecimals;
+
+    // Whatever follows after the items already add up to the total is payment or advertising.
+    // An unlabelled total is the amount that equals the sum of all lines above it.
+    let printedTotal = !!printed, sum = 0;
+    for (let i = 0; i < items.length; i++) {
+      if (!printed && i >= 2 && nearly(items[i].amount, sum)) {
+        total = items[i].amount;
+        printedTotal = true;
+        items = items.slice(0, i);
+        break;
+      }
+      sum += items[i].amount;
+      if (printed && nearly(sum, total)) { items = items.slice(0, i + 1); break; }
+    }
+    if (!printedTotal && items.length) total = Math.round(sum * 100) / 100;
+    return { items: items.map((i) => ({ description: i.description, amount: i.amount })), total, day: day || today(), dayFound: !!day, printedTotal };
+  }
+
+  /** Higher is better. Items that add up to the printed total are almost certainly right. */
+  function receiptScore(r) {
+    const sum = r.items.reduce((s, i) => s + i.amount, 0);
+    return (r.printedTotal ? 40 : 0) + (r.printedTotal && Math.abs(sum - r.total) < 0.01 ? 100 : 0)
+      + (r.dayFound ? 20 : 0) + Math.min(r.items.length, 10);
+  }
+
+  /** True if the printed total confirms the items, so no second attempt is needed. */
+  const isCertain = (r) => receiptScore(r) >= 140;
+
+  // ---------- Photo clean-up before recognition ----------
+  /** Removes table and shadows and straightens. Takes and returns {data: Uint8 grey values, w, h}. */
+  function preparePhoto(img, findPaper = true) {
+    const flat = removeShadows(img, findPaper);
+    const angle = findTilt(flat);
+    return { ...(Math.abs(angle) >= 0.3 ? rotate(flat, angle) : flat), angle };
+  }
+
+  function removeShadows({ data, w, h }, findPaper) {
+    // Paper brightness = bright end of each block.
+    const size = Math.max(16, Math.round(Math.min(w, h) / 45));
+    const bw = Math.ceil(w / size), bh = Math.ceil(h / size);
+    let paper = new Float32Array(bw * bh);
+    const mixed = new Uint8Array(bw * bh);
+    const hist = new Uint32Array(256);
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+      hist.fill(0);
+      let n = 0;
+      for (let y = by * size; y < Math.min(h, (by + 1) * size); y += 2)
+        for (let x = bx * size; x < Math.min(w, (bx + 1) * size); x += 2) { hist[data[y * w + x]]++; n++; }
+      const brightest = (share) => {
+        let rest = n * share, v = 255;
+        while (v > 0 && (rest -= hist[v]) > 0) v--;
+        return Math.max(v, 40);
+      };
+      const i = by * bw + bx;
+      paper[i] = brightest(0.2);
+      mixed[i] = paper[i] < 0.8 * brightest(0.04) ? 1 : 0; // a corner of paper, the rest table
+    }
+    const mask = findPaper ? paperBlocks(paper, mixed, bw, bh) : null;
+    if (mask) spreadInto(paper, mask, bw, bh);
+    for (let pass = 0; pass < 2; pass++) paper = smooth(paper, bw, bh);
+
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(bh - 1, Math.max(0, y / size - 0.5)), y0 = Math.floor(fy), y1 = Math.min(bh - 1, y0 + 1), ty = fy - y0;
+      const row = Math.floor(y / size) * bw;
+      for (let x = 0; x < w; x++) {
+        if (mask && !mask[row + Math.floor(x / size)]) { out[y * w + x] = 255; continue; }
+        const fx = Math.min(bw - 1, Math.max(0, x / size - 0.5)), x0 = Math.floor(fx), x1 = Math.min(bw - 1, x0 + 1), tx = fx - x0;
+        const p = (paper[y0 * bw + x0] * (1 - tx) + paper[y0 * bw + x1] * tx) * (1 - ty)
+                + (paper[y1 * bw + x0] * (1 - tx) + paper[y1 * bw + x1] * tx) * ty;
+        out[y * w + x] = Math.min(255, (data[y * w + x] / p) * 255);
+      }
+    }
+    if (mask) clearEdges(out, mask, w, h, size, bw, bh);
+
+    // Stretch the contrast so faded print becomes dark again. Print covers a few percent of the paper.
+    const ink = new Uint32Array(256);
+    for (let i = 0; i < out.length; i++) ink[out[i]]++;
+    const area = mask ? mask.reduce((s, m) => s + m, 0) * size * size : w * h;
+    let rest = area * 0.015, dark = 0;
+    while (dark < 190 && (rest -= ink[dark]) > 0) dark++;
+    const white = Math.max(225, dark + 30), scale = 255 / (white - dark);
+    for (let i = 0; i < out.length; i++) out[i] = Math.max(0, Math.min(255, (out[i] - dark) * scale));
+    return { data: out, w, h };
+  }
+
+  /** The receipt is the brightest large area. Shadows change gradually, the paper's edge does not. */
+  function paperBlocks(paper, mixed, bw, bh) {
+    const group = new Int32Array(bw * bh).fill(-1), groups = [];
+    const near = (i) => [i % bw ? i - 1 : -1, i % bw < bw - 1 ? i + 1 : -1, i - bw, i + bw].filter((j) => j >= 0 && j < bw * bh);
+    for (let start = 0; start < paper.length; start++) {
+      if (group[start] >= 0) continue;
+      const g = { n: 0, sum: 0 }, stack = [start];
+      group[start] = groups.length;
+      while (stack.length) {
+        const i = stack.pop();
+        g.n++; g.sum += paper[i];
+        for (const j of near(i))
+          if (group[j] < 0 && !mixed[i] && !mixed[j] && Math.min(paper[i], paper[j]) > 0.82 * Math.max(paper[i], paper[j])) { group[j] = groups.length; stack.push(j); }
+      }
+      groups.push(g);
+    }
+    let best = -1;
+    groups.forEach((g, i) => {
+      if (g.n >= paper.length * 0.12 && (best < 0 || g.sum / g.n > groups[best].sum / groups[best].n)) best = i;
+    });
+    if (best < 0 || groups[best].n > paper.length * 0.95) return null;
+    // Everything not reachable from the picture's border without crossing the paper belongs to it (logos, stamps).
+    const outside = new Uint8Array(paper.length), stack = [];
+    const visit = (i) => { if (!outside[i] && group[i] !== best) { outside[i] = 1; stack.push(i); } };
+    for (let x = 0; x < bw; x++) { visit(x); visit((bh - 1) * bw + x); }
+    for (let y = 0; y < bh; y++) { visit(y * bw); visit(y * bw + bw - 1); }
+    while (stack.length) near(stack.pop()).forEach(visit);
+    return outside.map((o) => 1 - o);
+  }
+
+  /** Continues the paper's brightness beyond its edge, so the table does not influence it. */
+  function spreadInto(paper, mask, bw, bh) {
+    const known = Uint8Array.from(mask);
+    for (let pass = 0; pass < 4; pass++) {
+      const before = Uint8Array.from(known);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        if (before[y * bw + x]) continue;
+        let sum = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const yy = y + dy, xx = x + dx;
+          if (yy >= 0 && yy < bh && xx >= 0 && xx < bw && before[yy * bw + xx]) { sum += paper[yy * bw + xx]; n++; }
+        }
+        if (n) { paper[y * bw + x] = sum / n; known[y * bw + x] = 1; }
+      }
+    }
+  }
+
+  function smooth(values, bw, bh) {
+    const next = new Float32Array(values.length);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+      let sum = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const yy = y + dy, xx = x + dx;
+        if (yy >= 0 && yy < bh && xx >= 0 && xx < bw) { sum += values[yy * bw + xx]; n++; }
+      }
+      next[y * bw + x] = sum / n;
+    }
+    return next;
+  }
+
+  /** Blocks on the paper's edge still show a strip of table: whiten it from the outside in. */
+  function clearEdges(out, mask, w, h, size, bw, bh) {
+    const inside = (x, y) => mask[Math.floor(y / size) * bw + Math.floor(x / size)];
+    const sweep = (count, length, at) => {
+      for (let i = 0; i < count; i++) for (const dir of [1, -1]) {
+        let k = dir > 0 ? 0 : length - 1;
+        while (k >= 0 && k < length && !inside(...at(i, k))) k += dir;
+        for (let n = 0; n < size * 1.5 && k >= 0 && k < length; n++, k += dir) {
+          const [x, y] = at(i, k);
+          if (out[y * w + x] > 200) break;
+          out[y * w + x] = 255;
+        }
+      }
+    };
+    sweep(h, w, (i, k) => [k, i]);
+    sweep(w, h, (i, k) => [i, k]);
+  }
+
+  /** Tilt in degrees: at the right angle, text rows and the gaps between them separate best. */
+  function findTilt({ data, w, h }) {
+    const step = Math.max(1, Math.round(Math.max(w, h) / 900));
+    const xs = [], ys = [];
+    for (let y = Math.round(h * 0.04); y < h * 0.96; y += step)
+      for (let x = Math.round(w * 0.04); x < w * 0.96; x += step)
+        if (data[y * w + x] < 110) { xs.push(x / step); ys.push(y / step); }
+    if (xs.length < 200) return 0;
+    const every = Math.max(1, Math.floor(xs.length / 40000));
+    const size = Math.ceil((h + w) / step) + 2, off = Math.ceil(w / step / 2);
+    const score = (deg) => {
+      const t = Math.tan((deg * Math.PI) / 180), rows = new Float32Array(size + off);
+      for (let i = 0; i < xs.length; i += every) rows[Math.round(ys[i] - xs[i] * t) + off]++;
+      let s = 0;
+      for (let i = 1; i < rows.length; i++) s += (rows[i] - rows[i - 1]) ** 2;
+      return s;
+    };
+    let best = 0, bestScore = score(0);
+    for (const [range, inc] of [[12, 0.5], [0.5, 0.1]]) {
+      const centre = best;
+      for (let d = centre - range; d <= centre + range + 1e-9; d += inc) {
+        const s = score(d);
+        if (s > bestScore) { bestScore = s; best = d; }
+      }
+    }
+    return Math.round(best * 10) / 10;
+  }
+
+  function rotate({ data, w, h }, deg) {
+    const a = (deg * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a), cx = w / 2, cy = h / 2;
+    const out = new Uint8Array(w * h).fill(255);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const sx = cx + (x - cx) * cos - (y - cy) * sin, sy = cy + (x - cx) * sin + (y - cy) * cos;
+      const x0 = Math.floor(sx), y0 = Math.floor(sy);
+      if (x0 < 0 || y0 < 0 || x0 >= w - 1 || y0 >= h - 1) continue;
+      const tx = sx - x0, ty = sy - y0, i = y0 * w + x0;
+      out[y * w + x] = (data[i] * (1 - tx) + data[i + 1] * tx) * (1 - ty) + (data[i + w] * (1 - tx) + data[i + w + 1] * tx) * ty;
+    }
+    return { data: out, w, h };
+  }
+
+  // ---------- CSV: same format as the Android and iPhone apps ----------
+  const CSV_HEADER = "Shop,Type,Date,Category,Amount,Note";
+
+  function buildCsv(rows) {
+    const esc = (v) => (/[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+    // The BOM makes Excel detect UTF-8, otherwise Thai text is garbled.
+    return "\uFEFF" + CSV_HEADER + "\r\n" + rows.map((r) =>
+      [esc(r.shop), r.kind === "income" ? "Income" : "Expense", r.day, esc(r.category), plain(r.amount), esc(r.note)].join(",") + "\r\n").join("");
+  }
+
+  function parseCsv(text) {
+    const records = tokenize(text);
+    if (records.length && records[0][0].trim().toLowerCase() === "shop") records.shift();
+    const rows = [];
+    for (const f of records) {
+      if (f.length < 6 || !f[0].trim()) continue;
+      const amount = parseMoney(f[4]), day = findDate(f[2]);
+      if (!amount || !day) continue;
+      rows.push({ shop: f[0].trim(), kind: /^inc/i.test(f[1].trim()) ? "income" : "expense", day, category: f[3].trim(), amount, note: f[5].trim() });
+    }
+    return rows;
+  }
+
+  function tokenize(text) {
+    const records = [];
+    let record = [], field = "", quoted = false;
+    const endRecord = () => {
+      record.push(field); field = "";
+      if (record.some((f) => f.trim())) records.push(record);
+      record = [];
+    };
+    for (let i = text.charCodeAt(0) === 0xfeff ? 1 : 0; i < text.length; i++) {
+      const c = text[i];
+      if (quoted) {
+        if (c !== '"') field += c;
+        else if (text[i + 1] === '"') { field += c; i++; }
+        else quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === ",") { record.push(field); field = ""; }
+      else if (c === "\n") endRecord();
+      else if (c !== "\r") field += c;
+    }
+    endRecord();
+    return records;
+  }
+
+  // ---------- Data ----------
+  let counter = 0;
+  const newId = () => Date.now().toString(36) + "-" + (counter++).toString(36) + Math.random().toString(36).slice(2, 8);
+
+  const newData = () => ({
+    v: 1, language: "", exportedAt: null, changedAt: null,
+    shops: [{ id: newId(), name: "Shop" }], entries: [],
+  });
+
+  /** Throws if the stored text is not usable, so it is never silently replaced. */
+  function readData(json) {
+    const d = JSON.parse(json);
+    if (!d || !Array.isArray(d.shops) || !Array.isArray(d.entries)) throw new Error("unknown format");
+    return { ...newData(), ...d };
+  }
+
+  function entriesOf(data, shopId, month) {
+    return data.entries
+      .map((e, i) => [e, i])
+      .filter(([e]) => (!shopId || e.shop === shopId) && (!month || e.day.startsWith(month)))
+      .sort(([a, i], [b, j]) => (a.day < b.day ? 1 : a.day > b.day ? -1 : j - i))
+      .map(([e]) => e);
+  }
+
+  function totalsOf(entries) {
+    // Summed in satang, so 0.1 + 0.2 stays exact.
+    let income = 0, expenses = 0;
+    for (const e of entries) {
+      if (e.kind === "income") income += Math.round(e.amount * 100);
+      else expenses += Math.round(e.amount * 100);
+    }
+    return { income: income / 100, expenses: expenses / 100, balance: (income - expenses) / 100 };
+  }
+
+  function csvRows(data, shopId, month) {
+    return data.shops.filter((s) => !shopId || s.id === shopId)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .flatMap((s) => entriesOf(data, s.id, month).map((e) => ({ ...e, shop: s.name })));
+  }
+
+  const categoriesOf = (data) => [...new Set(data.entries.map((e) => e.category))].filter(Boolean).sort((a, b) => a.localeCompare(b));
+
+  /** Adds rows and creates missing shops. Existing entries are skipped, so importing a file twice
+      does no harm; genuine repeats within one file are kept. Returns the number added. */
+  function importRows(data, rows) {
+    const key = (r) => JSON.stringify([r.shop.trim().toLowerCase(), r.kind, r.day, r.category.trim(),
+      Math.round(r.amount * 100), r.note.trim().replace(/\r\n/g, "\n")]);
+    const existing = new Map(), shops = new Map();
+    for (const s of data.shops) if (!shops.has(s.name.trim().toLowerCase())) shops.set(s.name.trim().toLowerCase(), s);
+    for (const r of csvRows(data)) existing.set(key(r), (existing.get(key(r)) || 0) + 1);
+    const added = [];
+    for (const r of rows) {
+      const k = key(r), count = existing.get(k) || 0;
+      if (count) { existing.set(k, count - 1); continue; }
+      let shop = shops.get(r.shop.toLowerCase());
+      if (!shop) {
+        shop = { id: newId(), name: r.shop };
+        data.shops.push(shop);
+        shops.set(r.shop.toLowerCase(), shop);
+      }
+      added.push({ id: newId(), shop: shop.id, kind: r.kind, amount: r.amount, day: r.day, category: r.category, note: r.note });
+    }
+    // Files list the newest entry first; the app stores the oldest first.
+    data.entries.push(...added.reverse());
+    return added.length;
+  }
+
+  return { money, plain, parseMoney, today, makeDay, addMonths, findDate, cleanText, joinRows, parseReceipt, receiptScore, isCertain,
+    preparePhoto, buildCsv, parseCsv, newId, newData, readData, entriesOf, totalsOf, csvRows, categoriesOf, importRows };
+})();
+/* Receipt scan: runs completely on the device. Used by the web app and, in a hidden page, by the Android app. */
+const Scan = (() => {
+  "use strict";
+
+  function readPhoto(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const { naturalWidth: w, naturalHeight: h } = img, short = Math.min(w, h), long = Math.max(w, h);
+        if (!w || !h) return reject(new Error("empty image"));
+        const scale = Math.min(1800 / short, 3600 / long, short >= 900 ? 1 : 2);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const px = ctx.getImageData(0, 0, canvas.width, canvas.height).data, grey = new Uint8Array(px.length / 4);
+        for (let i = 0, j = 0; j < grey.length; i += 4, j++) grey[j] = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+        const result = { data: grey, w: canvas.width, h: canvas.height };
+        canvas.width = canvas.height = 0; // iPhones free canvas memory late otherwise
+        resolve(result);
+      };
+      img.onerror = () => reject(new Error("unreadable image"));
+      img.src = url;
+    });
+  }
+
+  function loadScript(src) {
+    return window.Tesseract ? Promise.resolve() : new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = () => { s.remove(); reject(new Error("cannot load " + src)); };
+      document.head.append(s);
+    });
+  }
+
+  /** Keeps the better result; at a tie the earlier one, and a date that only the other one has. */
+  function better(best, next) {
+    if (!best) return next;
+    const [win, lose] = L.receiptScore(next) > L.receiptScore(best) ? [next, best] : [best, next];
+    return lose.dayFound && !win.dayFound ? { ...win, day: lose.day, dayFound: true } : win;
+  }
+
+  /** `job.stop` is set while the recognition runs and ends it. `otherLines` is what a second
+      recogniser read (Android app only); it is used if the own result is not certain. */
+  async function recognise(url, job, onProgress, otherLines = []) {
+    const photo = await readPhoto(url);
+    await loadScript("tesseract.min.js");
+    const here = new URL(".", location.href).href.replace(/\/$/, "");
+    let attempt = 0, worker = null, stopped = null;
+    const stop = new Promise((_, reject) => { stopped = reject; });
+    stop.catch(() => {});
+    job.stop = () => { stopped(new Error("stopped")); if (worker) worker.terminate(); };
+    try {
+      const creating = Tesseract.createWorker(["tha", "eng"], 1, {
+        workerPath: here + "/worker.min.js", corePath: here + "/tesseract-core-simd-lstm.wasm.js", langPath: here,
+        workerBlobURL: false, cacheMethod: "none",
+        logger: (m) => { if (m.status === "recognizing text") onProgress(0.2 + 0.4 * attempt + 0.4 * m.progress); },
+        errorHandler: (e) => stopped(new Error(String(e))),
+      });
+      creating.then((w) => { worker = w; if (!job.stop) w.terminate(); }, stopped);
+      await Promise.race([creating, stop]);
+      await worker.setParameters({ tessedit_pageseg_mode: "4", user_defined_dpi: "300" });
+      let best = null;
+      for (const findPaper of [true, false]) {
+        const p = L.preparePhoto(photo, findPaper);
+        const image = new Blob([`P5\n${p.w} ${p.h}\n255\n`, p.data]);
+        const { data: found } = await Promise.race([worker.recognize(image, {}, { blocks: true, text: false }), stop]);
+        const lines = (found.blocks || []).flatMap((b) => b.paragraphs.flatMap((q) => q.lines.map((l) => ({ text: l.text, ...l.bbox }))));
+        best = better(best, L.parseReceipt(L.joinRows(lines)));
+        if (L.isCertain(best)) break;
+        attempt++;
+      }
+      return L.isCertain(best) || !otherLines.length ? best : better(best, L.parseReceipt(otherLines));
+    } finally {
+      job.stop = null;
+      if (worker) worker.terminate();
+    }
+  }
+
+  return { recognise, better };
+})();
+/* Shop Ledger: screens. Views are rendered from `data`; forms keep their state in the inputs. */
+(() => {
+  "use strict";
+  const KEY = "shop-ledger", OCR_CACHE = "shop-ledger-ocr-7.0.0";
+  const OCR_FILES = ["tesseract.min.js", "worker.min.js", "tesseract-core-simd-lstm.wasm.js", "eng.traineddata.gz", "tha.traineddata.gz"];
+  const root = document.getElementById("app");
+
+  // ---------- State ----------
+  let data = L.newData(), broken = false;
+  let month = null, filter = null;            // null = all time / all types
+  let stack = [{ name: "overview" }];          // open screens, the last one is visible
+  let installPrompt = null;
+
+  function load() {
+    const json = localStorage.getItem(KEY);
+    if (json === null) return;
+    try { data = L.readData(json); } catch { broken = true; }
+  }
+
+  /** Changes the data and stores it. Without space the change is undone and reported. */
+  function commit(change) {
+    if (broken) { tell(t("data_broken")); return false; }
+    const before = JSON.stringify(data);
+    try {
+      change();
+      data.changedAt = Date.now();
+      localStorage.setItem(KEY, JSON.stringify(data));
+      return true;
+    } catch (e) {
+      console.error(e);
+      data = JSON.parse(before);
+      tell(t("save_failed"));
+      return false;
+    }
+  }
+
+  // ---------- Texts ----------
+  const lang = () => data.language || ((navigator.languages || [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l === "en" || l === "th") || "en");
+  const t = (key, value) => TEXTS[lang()][key].replace("%s", value);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  // Always Gregorian: Thai devices would otherwise show the year 2569.
+  const format = (day, options) => new Intl.DateTimeFormat(lang() === "th" ? "th-TH-u-ca-gregory-nu-latn" : "en-GB", { timeZone: "UTC", ...options }).format(new Date(day + "T00:00:00Z"));
+  const dayLabel = (day) => format(day, { day: "numeric", month: "short", year: "numeric" });
+  const monthLabel = (m) => (lang() === "th"
+    ? `${format(m + "-01", { month: "long" })} ${m.slice(0, 4)}` : format(m + "-01", { month: "long", year: "numeric" }));
+  const kindLabel = (kind) => t(kind === "income" ? "income" : "expenses");
+
+  const ICONS = {
+    back: "M15 5l-7 7 7 7", next: "M9 5l7 7-7 7", plus: "M12 5v14M5 12h14", close: "M6 6l12 12M18 6L6 18",
+    more: "M12 5h.01M12 12h.01M12 19h.01", calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+    scan: "M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 9h8M8 12h8M8 15h5", share: "M12 15V3M8 7l4-4 4 4M5 12v8h14v-8",
+    settings: "M4 7h10M18 7h2M4 17h2M10 17h10M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0",
+    camera: "M4 8h4l2-3h4l2 3h4v11H4zM12 16a3 3 0 100-6 3 3 0 000 6", image: "M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01",
+    download: "M12 3v12M8 11l4 4 4-4M5 14v6h14v-6",
+  };
+  const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>`;
+  const iconButton = (action, name, key, extra = "") => `<button class="icon" data-do="${action}" aria-label="${esc(t(key))}" ${extra}>${icon(name)}</button>`;
+
+  // ---------- Navigation: the phone's back gesture closes the current screen ----------
+  const view = () => stack[stack.length - 1];
+  function open(name, params = {}) {
+    view().scroll = scrollY;
+    stack.push({ name, ...params });
+    history.pushState({ depth: stack.length }, "");
+    render();
+    scrollTo(0, 0);
+  }
+  /** Closes `count` screens. */
+  const back = (count = 1) => history.go(-count);
+  addEventListener("popstate", (e) => {
+    const depth = Math.max(1, (e.state && e.state.depth) || 1);
+    if (depth >= stack.length) return;
+    stack.splice(depth).forEach((v) => v.close && v.close());
+    document.querySelectorAll("dialog").forEach((d) => d.close());
+    render();
+    scrollTo(0, view().scroll || 0);
+  });
+
+  // ---------- Dialogs ----------
+  function dialog(html, onOpen) {
+    return new Promise((resolve) => {
+      const d = document.createElement("dialog");
+      d.innerHTML = `<form method="dialog">${html}</form>`;
+      d.addEventListener("close", () => { resolve(d.returnValue || null); d.remove(); });
+      document.body.append(d);
+      d.showModal();
+      if (onOpen) onOpen(d);
+    });
+  }
+  const tell = (text) => dialog(`<p role="alert">${esc(text)}</p><button class="primary" value="ok">${esc(t("ok"))}</button>`);
+  const confirmDelete = async (text) => (await dialog(`<p>${esc(text)}</p>
+    <button class="plain danger" value="yes">${esc(t("delete"))}</button><button class="plain" value="">${esc(t("cancel"))}</button>`)) === "yes";
+  async function askName(title, value) {
+    let input;
+    const answer = await dialog(`<p>${esc(title)}</p><input aria-label="${esc(t("shop_name"))}" placeholder="${esc(t("shop_name"))}" maxlength="80">
+      <button class="primary" value="ok">${esc(t("save"))}</button><button class="plain" type="button" data-cancel>${esc(t("cancel"))}</button>`, (d) => {
+      input = d.querySelector("input");
+      input.value = value;
+      input.focus();
+      d.querySelector("[data-cancel]").onclick = () => d.close();
+    });
+    return answer === "ok" ? input.value.trim() : "";
+  }
+
+  // ---------- Building blocks ----------
+  const page = (title, { left = iconButton("back", "back", "back"), right = "" }, body) => {
+    root.innerHTML = `<header><div>${left}<h1>${esc(title)}</h1>${right}</div></header><main>${body}</main>`;
+    document.documentElement.lang = lang();
+    document.title = t("app_name");
+  };
+  const amountSpan = (value, cls) => `<span class="num ${cls}">${L.money(value)}</span>`;
+  const balanceClass = (v) => (v < 0 ? "expense" : "income");
+  const period = () => `<div class="period">
+    ${month ? iconButton("month", "back", "previous_month", 'data-n="-1"') : ""}
+    <button class="label" data-do="period">${icon("calendar")}${esc(month ? monthLabel(month) : t("period_all_time"))}</button>
+    ${month ? iconButton("month", "next", "next_month", 'data-n="1"') : ""}</div>`;
+  const summary = (s) => `<div class="card">
+    <div class="sum"><span>${t("income")}</span>${amountSpan(s.income, "income")}</div>
+    <div class="sum"><span>${t("expenses")}</span>${amountSpan(s.expenses, "expense")}</div>
+    <div class="sum"><span>${t("balance")}</span>${amountSpan(s.balance, balanceClass(s.balance))}</div></div>`;
+  const segments = (action, options, current) => `<div class="seg" role="group">${options.map(([value, text]) =>
+    `<button type="button" data-do="${action}" data-value="${value}" aria-pressed="${value === current}">${esc(text)}</button>`).join("")}</div>`;
+  const kinds = () => [["income", t("income")], ["expense", t("expenses")]];
+  const field = (label, html) => `<label class="field"><span>${esc(label)}</span>${html}</label>`;
+  const dayField = (day) => field(t("date"), `<input type="date" id="day" value="${day}" min="1990-01-01" max="2100-12-31" required>`);
+  const categoryField = (value) => field(t("category"), `<input id="category" value="${esc(value)}" maxlength="80" autocomplete="off" enterkeyhint="done">`)
+    + `<div class="chips" id="chips"></div><p class="error" id="category-error"></p>`;
+  const $ = (id) => document.getElementById(id);
+
+  function showChips() {
+    const typed = $("category").value.trim().toLowerCase();
+    $("chips").innerHTML = L.categoriesOf(data)
+      .filter((c) => c.toLowerCase() !== typed && c.toLowerCase().includes(typed)).slice(0, 30)
+      .map((c) => `<button type="button" data-do="chip">${esc(c)}</button>`).join("");
+  }
+  /** Shows or clears the message below a field; true if the value is fine. */
+  function check(ok, inputId, errorId, key) {
+    $(inputId).classList.toggle("bad", !ok);
+    $(errorId).textContent = ok ? "" : t(key);
+    return ok;
+  }
+
+  // ---------- Screens ----------
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installed = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+  const DAY_MS = 86400000;
+  const backupDue = () => data.entries.length >= 10 && (data.changedAt || 0) > (data.exportedAt || 0)
+    && (!data.exportedAt || Date.now() - data.exportedAt > 30 * DAY_MS);
+
+  const SCREENS = {
+    overview() {
+      const entries = L.entriesOf(data, null, month);
+      const hint = broken ? `<div class="card note">${esc(t("data_broken"))}</div>`
+        : isApple && !installed() ? `<div class="card note">${esc(t("install_ios"))}</div>`
+        : installPrompt ? `<div class="card note">${esc(t("install_hint"))}<button class="link" data-do="install">${esc(t("install"))}</button></div>`
+        : backupDue() ? `<div class="card note">${esc(t("backup_due"))}<button class="link" data-do="export-all">${esc(t("export_all_csv"))}</button></div>` : "";
+      page(t("overview_title"), {
+        left: "",
+        right: iconButton("scan", "scan", "scan_receipt", data.shops.length ? "" : "disabled")
+          + iconButton("export", "share", "export_csv", entries.length ? "" : "disabled") + iconButton("settings", "settings", "settings"),
+      }, hint + period() + `<h2>${t("total_overview")}</h2>` + summary(L.totalsOf(entries)) + `<h2>${t("shops")}</h2>`
+        + data.shops.map((s) => {
+          const x = L.totalsOf(L.entriesOf(data, s.id, month));
+          return `<button class="card shop" data-do="shop" data-id="${s.id}"><b><span>${esc(s.name)}</span>${icon("next")}</b><span class="three">
+            <span><small>${t("income")}</small>${amountSpan(x.income, "income")}</span>
+            <span><small>${t("expenses")}</small>${amountSpan(x.expenses, "expense")}</span>
+            <span><small>${t("balance")}</small><strong>${amountSpan(x.balance, balanceClass(x.balance))}</strong></span></span></button>`;
+        }).join("") + `<button class="plain" data-do="add-shop">${icon("plus")}${esc(t("add_shop"))}</button>`);
+    },
+
+    shop({ id }) {
+      const shop = data.shops.find((s) => s.id === id);
+      const all = L.entriesOf(data, id, month), entries = all.filter((e) => !filter || e.kind === filter);
+      page(shop.name, { right: iconButton("scan", "scan", "scan_receipt") + iconButton("shop-menu", "more", "more") },
+        period() + summary(L.totalsOf(all)) + segments("filter", [["", t("filter_all")], ...kinds()], filter || "")
+        + `<div class="card list">${entries.map((e) => `<button class="entry" data-do="entry" data-id="${e.id}">
+            <span><span>${esc(e.category)}</span><br><span class="dim small">${esc([dayLabel(e.day), e.note].filter(Boolean).join(" · "))}</span></span>
+            ${amountSpan(e.kind === "income" ? e.amount : -e.amount, e.kind)}</button>`).join("") || `<p class="dim">${esc(t("no_entries"))}</p>`}</div>`
+        + `<button class="fab" data-do="new-entry" aria-label="${esc(t("add_entry"))}">${icon("plus")}</button>`);
+    },
+
+    entry(v) {
+      const e = data.entries.find((x) => x.id === v.id);
+      v.kind = v.kind || (e ? e.kind : filter || "income");
+      page(t(e ? "edit_entry" : "new_entry"), { left: iconButton("back", "close", "cancel"), right: `<button class="link" data-do="save-entry">${esc(t("save"))}</button>` },
+        segments("kind", kinds(), v.kind)
+        + field(`${t("amount")} (฿)`, `<input id="amount" inputmode="decimal" autocomplete="off" maxlength="20" value="${e ? L.plain(e.amount) : ""}">`) + `<p class="error" id="amount-error"></p>`
+        + dayField(e ? e.day : L.today()) + categoryField(e ? e.category : "")
+        + field(t("note_optional"), `<textarea id="note" rows="2" maxlength="1000">${e ? esc(e.note) : ""}</textarea>`)
+        + `<button class="primary" data-do="save-entry">${esc(t("save"))}</button>`
+        + (e ? `<button class="plain danger" data-do="delete-entry">${esc(t("delete"))}</button>` : ""));
+      showChips();
+    },
+
+    scan(v) {
+      if (!data.shops.some((s) => s.id === v.shop)) v.shop = data.shops[0].id;
+      v.kind = v.kind || "expense";
+      page(t("scan_receipt"), { left: iconButton("back", "close", "cancel") }, v.reading
+        ? `<div class="card"><p role="status">${esc(t("scanning"))}</p><progress id="progress" max="1" value="0"></progress></div>
+           <button class="plain" data-do="stop-scan">${esc(t("cancel"))}</button>`
+        : `<p class="dim">${esc(t("scan_setup_hint"))}</p>`
+          + field(t("shop"), `<select id="scan-shop">${data.shops.map((s) => `<option value="${s.id}" ${s.id === v.shop ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select>`)
+          + segments("kind", kinds(), v.kind)
+          + `<button class="primary" data-do="camera">${icon("camera")}${esc(t("take_photo"))}</button>
+             <button class="plain" data-do="gallery">${icon("image")}${esc(t("from_gallery"))}</button><p class="dim small">${esc(t("private_hint"))}</p>`);
+    },
+
+    review(v) {
+      const r = v.receipt, shop = data.shops.find((s) => s.id === v.shop);
+      v.totalOnly = r.items.length < 2;
+      page(t("review_title"), { left: iconButton("back", "close", "cancel"), right: `<button class="link" data-do="save-scan">${esc(t("save"))}</button>` },
+        `<button class="receipt" data-do="zoom" aria-label="${esc(t("photo"))}"><img src="${v.photo}" alt=""></button>
+        <div class="sum"><span>${esc(shop.name)}</span><span>${esc(kindLabel(v.kind))}</span></div><p class="dim small">${esc(t("ocr_notice"))}</p>
+        <div id="mode"></div>
+        <div id="total-only">${field(`${t("detected_total")} (฿)`, `<input id="total" inputmode="decimal" autocomplete="off" maxlength="20" value="${r.total ? L.plain(r.total) : ""}">`)}<p class="error" id="total-error"></p></div>
+        <div id="positions">${r.items.length ? "" : `<p class="dim">${esc(t("no_amounts_found"))}</p>`}<div id="items">${r.items.map(itemRow).join("")}</div>
+          <p class="error" id="items-error" style="margin-top:0"></p>
+          <button class="plain" type="button" data-do="add-item">${icon("plus")}${esc(t("add_position"))}</button><p class="small" id="sums" aria-live="polite"></p></div>`
+        + dayField(r.day) + `<p class="error" id="day-hint">${r.dayFound ? "" : esc(t("date_missing"))}</p>` + categoryField("")
+        + `<div id="scan-note">${field(t("note_optional"), `<textarea id="note" rows="2" maxlength="1000">${r.items.length === 1 ? esc(r.items[0].description) : ""}</textarea>`)}</div>
+        <button class="primary" data-do="save-scan">${esc(t("save"))}</button>`);
+      showMode(v);
+      showChips();
+      showSums(v);
+    },
+
+    settings() {
+      const empty = data.entries.length ? "" : "disabled";
+      page(t("settings"), {}, `<h2>${t("language")}</h2>`
+        + segments("language", [["", t("language_system")], ["en", "English"], ["th", "ไทย"]], data.language)
+        + `<h2>${t("data_section")}</h2>
+        <button class="primary" data-do="export-all" ${empty}>${icon("share")}${esc(t("export_all_csv"))}</button>
+        <p class="dim small">${esc(t("last_backup", data.exportedAt ? dayLabel(L.today(new Date(data.exportedAt))) : t("never")))}</p>
+        <button class="plain" data-do="import">${icon("download")}${esc(t("import_csv"))}</button>
+        <p class="dim small">${esc(t("import_hint"))}</p><p class="dim small">${esc(t("private_hint"))}</p>`);
+    },
+  };
+  const render = () => SCREENS[view().name](view());
+
+  const itemRow = (item = { description: "", amount: null }) => `<div class="item">
+    <input value="${esc(item.description)}" aria-label="${esc(t("position_description"))}" placeholder="${esc(t("position_description"))}" maxlength="1000" autocomplete="off">
+    <input value="${item.amount ? L.plain(item.amount) : ""}" aria-label="${esc(t("amount"))}" placeholder="฿" inputmode="decimal" maxlength="20" autocomplete="off">
+    ${iconButton("remove-item", "close", "remove", 'type="button"')}</div>`;
+  /** What is in the review list right now; blank rows are left out. */
+  const readItems = () => [...document.querySelectorAll("#items .item")].map((row) => {
+    const [description, amount] = [...row.querySelectorAll("input")];
+    return { input: amount, note: description.value.trim(), blank: !description.value.trim() && !amount.value.trim(), amount: L.parseMoney(amount.value) };
+  }).filter((i) => !i.blank);
+  function showMode(v) {
+    $("mode").innerHTML = segments("mode", [["total", t("mode_total")], ["items", t("mode_positions")]], v.totalOnly ? "total" : "items");
+    $("total-only").hidden = $("scan-note").hidden = !v.totalOnly;
+    $("positions").hidden = v.totalOnly;
+  }
+  /** Items and printed total side by side, so a missed line is easy to spot. */
+  function showSums(v) {
+    const sum = readItems().reduce((s, i) => s + (i.amount || 0), 0), total = v.receipt.total;
+    $("sums").innerHTML = `${t("positions_sum")}: ${L.money(sum)}`
+      + (total ? `<br><span class="${Math.abs(sum - total) < 0.01 ? "dim" : "expense"}">${t("detected_total")}: ${L.money(total)}</span>` : "");
+  }
+
+  // ---------- Files ----------
+  async function exportCsv(rows, name) {
+    const file = new File([L.buildCsv(rows)], name.replace(/[\/\\:*?"<>|]/g, "-") + ".csv", { type: "text/csv" });
+    // Phones: share sheet (Files, Drive, LINE, mail). Computers: normal download.
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return true; }
+      catch (e) { if (e.name === "AbortError") return false; }
+    }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    return true;
+  }
+
+  /** Opens the file dialog. Kept in the page, because iOS drops detached inputs. */
+  function pickFile(accept, camera, onFile) {
+    const input = $("file");
+    input.accept = accept;
+    if (camera) input.setAttribute("capture", "environment"); else input.removeAttribute("capture");
+    input.value = "";
+    input.onchange = () => input.files[0] && onFile(input.files[0]);
+    input.click();
+  }
+
+  async function importCsv(file) {
+    let rows;
+    try { rows = L.parseCsv(new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer())); }
+    catch { return tell(t("import_failed")); }
+    if (!rows.length) return tell(t("import_empty"));
+    let added = 0;
+    if (!commit(() => { added = L.importRows(data, rows); })) return;
+    render();
+    tell(added ? t("import_done", added) : t("import_nothing_new"));
+  }
+
+  // ---------- Receipt scan ----------
+  async function scan(file) {
+    const v = view();
+    if (v.name !== "scan" || v.reading) return;
+    const url = URL.createObjectURL(file), job = {};
+    v.reading = true;
+    v.close = () => { if (job.stop) job.stop(); job.cancelled = true; };
+    render();
+    let receipt = null;
+    try { receipt = await Scan.recognise(url, job, (p) => { if ($("progress")) $("progress").value = p; }); }
+    catch (e) { if (!job.cancelled) console.error(e); }
+    v.reading = false;
+    v.close = null;
+    if (!receipt || job.cancelled) {
+      URL.revokeObjectURL(url);
+      if (view() === v) render();
+      if (!job.cancelled) tell(t("ocr_failed"));
+      return;
+    }
+    open("review", { receipt, photo: url, shop: v.shop, kind: v.kind, close: () => URL.revokeObjectURL(url) });
+  }
+
+  // ---------- Actions ----------
+  const suffix = () => month || L.today();
+  const ACTIONS = {
+    back: () => back(),
+    period() { month = month ? null : L.today().slice(0, 7); render(); },
+    month(b) { month = L.addMonths(month, +b.dataset.n); render(); },
+    filter(b) { filter = b.dataset.value || null; const y = scrollY; render(); scrollTo(0, y); },
+    shop(b) { filter = null; open("shop", { id: b.dataset.id }); },
+    settings: () => open("settings"),
+    scan: () => open("scan", { shop: view().id }),
+    entry: (b) => open("entry", { id: b.dataset.id }),
+    "new-entry": () => open("entry", { shop: view().id }),
+
+    async "add-shop"() {
+      const name = await askName(t("add_shop"), "");
+      if (name && commit(() => data.shops.push({ id: L.newId(), name }))) render();
+    },
+    async "shop-menu"() {
+      const { id } = view(), shop = data.shops.find((s) => s.id === id), rows = L.csvRows(data, id, month);
+      const choice = await dialog(`<p>${esc(shop.name)}</p>
+        <button class="plain" value="export" ${rows.length ? "" : "disabled"}>${esc(t("export_csv"))}</button>
+        <button class="plain" value="rename">${esc(t("rename_shop"))}</button>
+        <button class="plain danger" value="delete">${esc(t("delete_shop"))}</button><button class="plain" value="">${esc(t("cancel"))}</button>`);
+      if (choice === "export") exportCsv(rows, `${shop.name}-${suffix()}`);
+      if (choice === "rename") {
+        const name = await askName(t("rename_shop"), shop.name);
+        if (name && commit(() => { shop.name = name; })) render();
+      }
+      if (choice === "delete" && await confirmDelete(`${shop.name}: ${t("delete_shop_confirm")}`)) {
+        if (commit(() => { data.shops = data.shops.filter((s) => s.id !== id); data.entries = data.entries.filter((e) => e.shop !== id); })) back();
+      }
+    },
+
+    kind(b) {
+      const v = view();
+      v.kind = b.dataset.value;
+      b.parentNode.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    },
+    chip(b) { $("category").value = b.textContent; showChips(); },
+    "save-entry"() {
+      const v = view(), amount = L.parseMoney($("amount").value), category = $("category").value.trim();
+      const ok = [check(!!amount, "amount", "amount-error", "amount_error"), check(!!category, "category", "category-error", "category_error")];
+      if (ok.includes(false)) return;
+      const values = { kind: v.kind, amount, day: $("day").value || L.today(), category, note: $("note").value.trim() };
+      const saved = commit(() => {
+        const e = data.entries.find((x) => x.id === v.id);
+        if (e) Object.assign(e, values); else data.entries.push({ id: L.newId(), shop: v.shop, ...values });
+      });
+      if (saved) back();
+    },
+    async "delete-entry"() {
+      const { id } = view();
+      if (await confirmDelete(t("delete_entry_confirm")) && commit(() => { data.entries = data.entries.filter((e) => e.id !== id); })) back();
+    },
+
+    camera: () => pickFile("image/*", true, scan),
+    gallery: () => pickFile("image/*", false, scan),
+    "stop-scan"() { const v = view(); if (v.close) v.close(); },
+    zoom: (b) => b.classList.toggle("large"),
+    mode(b) { const v = view(); v.totalOnly = b.dataset.value === "total"; showMode(v); },
+    "add-item"() { $("items").insertAdjacentHTML("beforeend", itemRow()); $("items").lastElementChild.querySelector("input").focus(); },
+    "remove-item"(b) { b.closest(".item").remove(); showSums(view()); },
+    "save-scan"() {
+      const v = view(), category = $("category").value.trim();
+      let items, ok = check(!!category, "category", "category-error", "category_error");
+      if (v.totalOnly) {
+        items = [{ amount: L.parseMoney($("total").value), note: $("note").value.trim() }];
+        ok = check(!!items[0].amount, "total", "total-error", "amount_error") && ok;
+      } else {
+        items = readItems();
+        items.forEach((i) => i.input.classList.toggle("bad", !i.amount));
+        const fine = items.length > 0 && items.every((i) => i.amount);
+        $("items-error").textContent = fine ? "" : t("amount_error");
+        ok = fine && ok;
+      }
+      if (!ok) { document.querySelector(".error:not(:empty):not(#day-hint)").scrollIntoView({ block: "center" }); return; }
+      const day = $("day").value || L.today();
+      if (commit(() => data.entries.push(...items.map((i) => ({ id: L.newId(), shop: v.shop, kind: v.kind, amount: i.amount, day, category, note: i.note }))))) back(2);
+    },
+
+    export: () => exportCsv(L.csvRows(data, null, month), `shop-ledger-${suffix()}`),
+    async "export-all"() {
+      if (await exportCsv(L.csvRows(data), `shop-ledger-backup-${L.today()}`)) { commit(() => { data.exportedAt = Date.now() + 1; }); render(); }
+    },
+    import: () => pickFile(".csv,text/csv,text/comma-separated-values,text/plain,application/vnd.ms-excel", false, importCsv),
+    language(b) { if (commit(() => { data.language = b.dataset.value; })) render(); },
+    async install() {
+      const p = installPrompt;
+      installPrompt = null;
+      await p.prompt();
+      render();
+    },
+  };
+
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-do]");
+    if (b && !b.disabled) ACTIONS[b.dataset.do](b);
+  });
+  root.addEventListener("input", (e) => {
+    if (e.target.id === "category") showChips();
+    if (e.target.classList.contains("bad")) {
+      e.target.classList.remove("bad");
+      const message = e.target.closest("#items") ? $("items-error") : $(e.target.id + "-error");
+      if (message) message.textContent = "";
+    }
+    if (e.target.id === "day" && $("day-hint")) $("day-hint").textContent = "";
+    if (e.target.id === "scan-shop") view().shop = e.target.value;
+    if (e.target.closest("#items")) showSums(view());
+  });
+
+  // ---------- Start ----------
+  addEventListener("storage", (e) => { // changed in a second window
+    if (e.key !== KEY) return;
+    load();
+    if (["overview", "settings"].includes(view().name)) render();
+    else if (view().name === "shop" && data.shops.some((s) => s.id === view().id)) render();
+  });
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; if (view().name === "overview") render(); });
+  addEventListener("appinstalled", () => { installPrompt = null; if (view().name === "overview") render(); });
+
+  load();
+  history.replaceState({ depth: 1 }, "");
+  render();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(console.error);
+    // Fetch the text recognition in the background, so scanning works offline as well.
+    setTimeout(async () => {
+      try {
+        const cache = await caches.open(OCR_CACHE);
+        for (const f of OCR_FILES) if (!(await cache.match(f))) await cache.add(f);
+      } catch (e) { console.warn("text recognition not stored yet", e); }
+    }, 3000);
+  }
+})();
+</script>
+</body>
+</html>
